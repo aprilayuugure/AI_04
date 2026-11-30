@@ -1,0 +1,20 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Task {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String
+  status      String   @default("todo")
+  assignee    String
+  priority    String   @default("medium")
+  dueDate     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

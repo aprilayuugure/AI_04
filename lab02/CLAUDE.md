@@ -40,3 +40,4 @@ docs/                    PRD and other specs
 - Never read, create or edit .env. Use .env.example for new variables.
 - Do not add npm dependencies without asking first and explaining why.
 - Only implement what is asked. List suggestions separately.
+- Implement one small step at a time and run `npm run lint && npm run build` after every step.

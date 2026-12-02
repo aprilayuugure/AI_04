@@ -4,3 +4,6 @@ dist/
 *.local
 server/prisma/dev.db
 server/prisma/dev.db-journal
+server/prisma/test.db*
+playwright-report/
+test-results/

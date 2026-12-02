@@ -16,7 +16,7 @@ function loadEnvTest(): string {
 export default function globalSetup() {
   const databaseUrl = loadEnvTest();
   process.env.DATABASE_URL = databaseUrl;
-  execSync('npx prisma migrate reset --force', {
+  execSync('npx prisma migrate reset --force --skip-generate', {
     cwd: serverRoot,
     env: {
       ...process.env,

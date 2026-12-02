@@ -81,7 +81,8 @@ body {
 .field input,
 .field textarea,
 .field select,
-.task-top select {
+.task-top select,
+.filter-bar select {
   padding: 8px 10px;
   border: 1px solid #cbd5e1;
   border-radius: 8px;
@@ -104,6 +105,11 @@ body {
   font: inherit;
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .btn.primary {
@@ -136,6 +142,18 @@ body {
 
 .list-header h2 {
   margin: 0;
+}
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.filter-bar select {
+  flex: 1 1 130px;
 }
 
 .muted {

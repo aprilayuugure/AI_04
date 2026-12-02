@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('board loads and supports creating and deleting a task', async ({
-  page,
-}) => {
+test('US-01: create and delete a task', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Email').fill('leader@example.com');
   await page.getByLabel('Password').fill('password123');
@@ -11,19 +9,19 @@ test('board loads and supports creating and deleting a task', async ({
 
   await expect(page.getByRole('heading', { name: 'Team Task Board' })).toBeVisible();
 
-  const title = `E2E Task ${Date.now()}`;
-
+  const title = `E2E task ${Date.now()}`;
   await page.getByLabel('Title *').fill(title);
   await page.getByLabel('Description *').fill('Verify end-to-end CRUD');
-  await page.getByLabel('Assignee *').fill('E2E-Tester');
+  await page.getByLabel('Assignee *').fill('Alice');
   await page.getByLabel('Due Date *').fill('2026-12-15');
   await page.getByRole('button', { name: 'Create Task' }).click();
 
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
 
-  page.once('dialog', (dialog) => dialog.accept());
+  page.once('dialog', (d) => d.accept());
   await page
-    .locator('.task-card', { hasText: title })
+    .getByRole('listitem')
+    .filter({ hasText: title })
     .getByRole('button', { name: 'Delete' })
     .click();
 

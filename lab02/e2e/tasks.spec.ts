@@ -3,12 +3,12 @@ import { expect, test } from '@playwright/test';
 test('board loads and supports creating and deleting a task', async ({
   page,
 }) => {
-  await expect(async () => {
-    const res = await page.request.get('/api/health');
-    expect(res.ok()).toBe(true);
-  }).toPass({ timeout: 15_000 });
-
   await page.goto('/');
+  await page.getByLabel('Email').fill('leader@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByLabel('Role').selectOption('leader');
+  await page.getByRole('button', { name: 'Log In' }).click();
+
   await expect(page.getByRole('heading', { name: 'Team Task Board' })).toBeVisible();
 
   const title = `E2E Task ${Date.now()}`;

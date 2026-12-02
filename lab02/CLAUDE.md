@@ -18,7 +18,8 @@ Spec: docs/PRD.md (user stories US-01..US-05).
 - Dev client:    npm run dev -w client
 - DB migrate:    cd server && npx prisma migrate dev --name <change>
 - Lint:          npm run lint
-- Test:          npm test           # (not set up yet - Session 4)
+- Test:          npm test           # server (Vitest + Supertest) + client (Vitest + RTL)
+- E2E Test:      npm run test:e2e   # Playwright tests in e2e/
 
 ## Folder structure
 client/src/pages/        one file per page

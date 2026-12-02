@@ -25,6 +25,33 @@ const EMPTY_FORM: TaskPayload = {
   dueDate: '',
 };
 
+export interface TaskFilters {
+  assignee: string;
+  priority: TaskPriority | '';
+  status: TaskStatus | '';
+}
+
+export function getUniqueAssignees(tasks: Task[]): string[] {
+  return Array.from(
+    new Set(tasks.map((task) => task.assignee.trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+export function filterTasks(tasks: Task[], filters: TaskFilters): Task[] {
+  return tasks.filter((task) => {
+    if (filters.assignee && task.assignee.trim() !== filters.assignee) {
+      return false;
+    }
+    if (filters.priority && task.priority !== filters.priority) {
+      return false;
+    }
+    if (filters.status && task.status !== filters.status) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,6 +61,21 @@ export function TasksPage() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<TaskPayload>(EMPTY_FORM);
+  const [filters, setFilters] = useState<TaskFilters>({
+    assignee: '',
+    priority: '',
+    status: '',
+  });
+
+  const assignees = getUniqueAssignees(tasks);
+  const hasActiveFilters = Boolean(
+    filters.assignee || filters.priority || filters.status
+  );
+  const filteredTasks = filterTasks(tasks, filters);
+
+  const clearFilters = () => {
+    setFilters({ assignee: '', priority: '', status: '' });
+  };
 
   const loadTasks = async () => {
     setLoading(true);
@@ -240,9 +282,73 @@ export function TasksPage() {
 
         <section className="panel">
           <div className="list-header">
-            <h2>Tasks ({tasks.length})</h2>
+            <h2>
+              {hasActiveFilters
+                ? `Tasks (${filteredTasks.length} / ${tasks.length})`
+                : `Tasks (${tasks.length})`}
+            </h2>
             <button type="button" className="btn" onClick={() => void loadTasks()}>
               Refresh
+            </button>
+          </div>
+
+          <div className="filter-bar">
+            <select
+              aria-label="Filter by assignee"
+              value={filters.assignee}
+              onChange={(e) =>
+                setFilters({ ...filters, assignee: e.target.value })
+              }
+            >
+              <option value="">All assignees</option>
+              {assignees.map((assignee) => (
+                <option key={assignee} value={assignee}>
+                  {assignee}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by priority"
+              value={filters.priority}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  priority: e.target.value as TaskPriority | '',
+                })
+              }
+            >
+              <option value="">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+
+            <select
+              aria-label="Filter by status"
+              value={filters.status}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  status: e.target.value as TaskStatus | '',
+                })
+              }
+            >
+              <option value="">All statuses</option>
+              {(Object.keys(STATUS_LABELS) as TaskStatus[]).map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="btn"
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+            >
+              Clear filters
             </button>
           </div>
 
@@ -256,9 +362,11 @@ export function TasksPage() {
             <p className="muted">Loading tasks...</p>
           ) : tasks.length === 0 ? (
             <p className="muted">No tasks yet. Create one on the left.</p>
+          ) : filteredTasks.length === 0 ? (
+            <p className="muted">No tasks match the current filters.</p>
           ) : (
             <ul className="task-list">
-              {tasks.map((task) => (
+              {filteredTasks.map((task) => (
                 <li key={task.id} className="task-card">
                   <div className="task-top">
                     <span className={`badge priority-${task.priority}`}>

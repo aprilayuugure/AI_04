@@ -25,6 +25,33 @@ const EMPTY_FORM: TaskPayload = {
   dueDate: '',
 };
 
+export interface TaskFilters {
+  assignee: string;
+  priority: TaskPriority | '';
+  status: TaskStatus | '';
+}
+
+export function getUniqueAssignees(tasks: Task[]): string[] {
+  return Array.from(
+    new Set(tasks.map((task) => task.assignee.trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b));
+}
+
+export function filterTasks(tasks: Task[], filters: TaskFilters): Task[] {
+  return tasks.filter((task) => {
+    if (filters.assignee && task.assignee.trim() !== filters.assignee) {
+      return false;
+    }
+    if (filters.priority && task.priority !== filters.priority) {
+      return false;
+    }
+    if (filters.status && task.status !== filters.status) {
+      return false;
+    }
+    return true;
+  });
+}
+
 export function TasksPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);

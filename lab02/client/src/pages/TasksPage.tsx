@@ -61,16 +61,21 @@ export function TasksPage() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<TaskPayload>(EMPTY_FORM);
-  const [filters] = useState<TaskFilters>({
+  const [filters, setFilters] = useState<TaskFilters>({
     assignee: '',
     priority: '',
     status: '',
   });
 
+  const assignees = getUniqueAssignees(tasks);
   const hasActiveFilters = Boolean(
     filters.assignee || filters.priority || filters.status
   );
   const filteredTasks = filterTasks(tasks, filters);
+
+  const clearFilters = () => {
+    setFilters({ assignee: '', priority: '', status: '' });
+  };
 
   const loadTasks = async () => {
     setLoading(true);
@@ -284,6 +289,66 @@ export function TasksPage() {
             </h2>
             <button type="button" className="btn" onClick={() => void loadTasks()}>
               Refresh
+            </button>
+          </div>
+
+          <div className="filter-bar">
+            <select
+              aria-label="Filter by assignee"
+              value={filters.assignee}
+              onChange={(e) =>
+                setFilters({ ...filters, assignee: e.target.value })
+              }
+            >
+              <option value="">All assignees</option>
+              {assignees.map((assignee) => (
+                <option key={assignee} value={assignee}>
+                  {assignee}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Filter by priority"
+              value={filters.priority}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  priority: e.target.value as TaskPriority | '',
+                })
+              }
+            >
+              <option value="">All priorities</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+
+            <select
+              aria-label="Filter by status"
+              value={filters.status}
+              onChange={(e) =>
+                setFilters({
+                  ...filters,
+                  status: e.target.value as TaskStatus | '',
+                })
+              }
+            >
+              <option value="">All statuses</option>
+              {(Object.keys(STATUS_LABELS) as TaskStatus[]).map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="btn"
+              onClick={clearFilters}
+              disabled={!hasActiveFilters}
+            >
+              Clear filters
             </button>
           </div>
 

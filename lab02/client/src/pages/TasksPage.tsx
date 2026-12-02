@@ -61,6 +61,16 @@ export function TasksPage() {
 
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<TaskPayload>(EMPTY_FORM);
+  const [filters] = useState<TaskFilters>({
+    assignee: '',
+    priority: '',
+    status: '',
+  });
+
+  const hasActiveFilters = Boolean(
+    filters.assignee || filters.priority || filters.status
+  );
+  const filteredTasks = filterTasks(tasks, filters);
 
   const loadTasks = async () => {
     setLoading(true);
@@ -267,7 +277,11 @@ export function TasksPage() {
 
         <section className="panel">
           <div className="list-header">
-            <h2>Tasks ({tasks.length})</h2>
+            <h2>
+              {hasActiveFilters
+                ? `Tasks (${filteredTasks.length} / ${tasks.length})`
+                : `Tasks (${tasks.length})`}
+            </h2>
             <button type="button" className="btn" onClick={() => void loadTasks()}>
               Refresh
             </button>
@@ -283,9 +297,11 @@ export function TasksPage() {
             <p className="muted">Loading tasks...</p>
           ) : tasks.length === 0 ? (
             <p className="muted">No tasks yet. Create one on the left.</p>
+          ) : filteredTasks.length === 0 ? (
+            <p className="muted">No tasks match the current filters.</p>
           ) : (
             <ul className="task-list">
-              {tasks.map((task) => (
+              {filteredTasks.map((task) => (
                 <li key={task.id} className="task-card">
                   <div className="task-top">
                     <span className={`badge priority-${task.priority}`}>

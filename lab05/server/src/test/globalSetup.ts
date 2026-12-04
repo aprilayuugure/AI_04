@@ -16,12 +16,18 @@ function loadEnvTest(): string {
 export default function globalSetup() {
   const databaseUrl = loadEnvTest();
   process.env.DATABASE_URL = databaseUrl;
-  execSync('npx prisma migrate reset --force --skip-generate', {
+  const env = {
+    ...process.env,
+    DATABASE_URL: databaseUrl,
+  };
+  execSync('npx prisma migrate reset --force --skip-generate --skip-seed', {
     cwd: serverRoot,
-    env: {
-      ...process.env,
-      DATABASE_URL: databaseUrl,
-    },
+    env,
+    stdio: 'inherit',
+  });
+  execSync('npx prisma db seed', {
+    cwd: serverRoot,
+    env,
     stdio: 'inherit',
   });
 }

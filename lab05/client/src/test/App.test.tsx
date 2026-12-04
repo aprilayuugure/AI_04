@@ -4,11 +4,15 @@ import * as authApi from '../api/auth';
 import * as tasksApi from '../api/tasks';
 import { App } from '../App';
 
-vi.mock('../api/auth', () => ({
-  login: vi.fn(),
-  fetchMe: vi.fn(),
-  logout: vi.fn(),
-}));
+vi.mock('../api/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/auth')>();
+  return {
+    ...actual,
+    login: vi.fn(),
+    fetchMe: vi.fn(),
+    logout: vi.fn(),
+  };
+});
 
 vi.mock('../api/tasks', () => ({
   fetchTasks: vi.fn(),
@@ -66,9 +70,11 @@ describe('US-02 App session persistence', () => {
     expect(authApi.logout).toHaveBeenCalledWith('saved-token');
   });
 
-  it('clears invalid stored token and shows LoginPage when fetchMe rejects', async () => {
+  it('clears invalid stored token and shows LoginPage when fetchMe rejects with 401', async () => {
     localStorage.setItem('team_board_token', 'expired-token');
-    vi.mocked(authApi.fetchMe).mockRejectedValue(new Error('Unauthorized'));
+    vi.mocked(authApi.fetchMe).mockRejectedValue(
+      new authApi.ApiError('Unauthorized', 401)
+    );
 
     render(<App />);
 
@@ -76,5 +82,30 @@ describe('US-02 App session persistence', () => {
       await screen.findByRole('button', { name: 'Log In' })
     ).toBeInTheDocument();
     expect(localStorage.getItem('team_board_token')).toBeNull();
+  });
+
+  it('keeps stored token and offers Retry when fetchMe fails with transient 500 error', async () => {
+    localStorage.setItem('team_board_token', 'valid-token');
+    vi.mocked(authApi.fetchMe)
+      .mockRejectedValueOnce(new authApi.ApiError('Server error', 500))
+      .mockResolvedValueOnce({
+        user: {
+          id: 1,
+          email: 'leader@example.com',
+          name: 'Alice Leader',
+          role: 'leader',
+        },
+      });
+
+    render(<App />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server error');
+    expect(localStorage.getItem('team_board_token')).toBe('valid-token');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Team Task Board' })
+    ).toBeInTheDocument();
   });
 });

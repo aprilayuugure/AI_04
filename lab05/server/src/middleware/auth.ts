@@ -22,9 +22,9 @@ function isUserRole(value: string): value is UserRole {
 
 export function extractBearerToken(req: Request): string | null {
   const header = req.headers.authorization;
-  if (!header || !header.startsWith('Bearer ')) return null;
-  const token = header.slice(7).trim();
-  return token || null;
+  if (!header) return null;
+  const match = header.match(/^Bearer\s+(\S+)$/i);
+  return match?.[1] ?? null;
 }
 
 export async function requireAuth(
@@ -41,7 +41,16 @@ export async function requireAuth(
   try {
     const session = await prisma.session.findUnique({
       where: { token },
-      include: { user: true },
+      include: {
+        user: {
+          select: {
+            id: true,
+            email: true,
+            name: true,
+            role: true,
+          },
+        },
+      },
     });
 
     if (!session) {
@@ -55,7 +64,8 @@ export async function requireAuth(
       return;
     }
 
-    if (!isUserRole(session.role)) {
+    if (!isUserRole(session.role) || session.role !== session.user.role) {
+      await prisma.session.deleteMany({ where: { id: session.id } });
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }

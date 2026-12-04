@@ -16,6 +16,16 @@ interface ApiErrorBody {
   error?: string;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -25,7 +35,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
     } catch {
       // Ignore JSON parse errors
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
   return (await res.json()) as T;
 }

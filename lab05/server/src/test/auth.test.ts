@@ -236,4 +236,71 @@ describe('US-02 Auth API (/api/auth)', () => {
       await prisma.session.count({ where: { token: 'expired-session-token' } })
     ).toBe(0);
   });
+
+  it('GET /api/auth/me supports case-insensitive Bearer scheme and rejects stale role sessions', async () => {
+    const loginRes = await request(app).post('/api/auth/login').send({
+      email: 'leader@example.com',
+      password: 'password123',
+      role: 'leader',
+    });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.body.token as string;
+
+    const lowercaseSchemeRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', `bearer ${token}`);
+    expect(lowercaseSchemeRes.status).toBe(200);
+    expect(lowercaseSchemeRes.body.user.email).toBe('leader@example.com');
+
+    const member = await prisma.user.findUnique({
+      where: { email: 'member@example.com' },
+    });
+    expect(member).not.toBeNull();
+    if (!member) throw new Error('Seeded member user not found');
+
+    await prisma.session.create({
+      data: {
+        token: 'stale-role-token',
+        userId: member.id,
+        role: 'leader',
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+
+    const staleRes = await request(app)
+      .get('/api/auth/me')
+      .set('Authorization', 'Bearer stale-role-token');
+    expect(staleRes.status).toBe(401);
+    expect(staleRes.body).toEqual({ error: 'Unauthorized' });
+    expect(
+      await prisma.session.count({ where: { token: 'stale-role-token' } })
+    ).toBe(0);
+  });
+
+  it('POST /api/auth/login prunes expired sessions for that user', async () => {
+    const leader = await prisma.user.findUnique({
+      where: { email: 'leader@example.com' },
+    });
+    expect(leader).not.toBeNull();
+    if (!leader) throw new Error('Seeded leader user not found');
+
+    await prisma.session.create({
+      data: {
+        token: 'old-expired-token',
+        userId: leader.id,
+        role: 'leader',
+        expiresAt: new Date(Date.now() - 60_000),
+      },
+    });
+
+    const res = await request(app).post('/api/auth/login').send({
+      email: 'leader@example.com',
+      password: 'password123',
+      role: 'leader',
+    });
+    expect(res.status).toBe(200);
+    expect(
+      await prisma.session.count({ where: { token: 'old-expired-token' } })
+    ).toBe(0);
+  });
 });

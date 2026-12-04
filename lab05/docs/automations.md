@@ -17,11 +17,14 @@ This document describes the reusable agent automations and MCP integrations conf
   - In Claude Code: `/verify-and-fix` or `/verify-and-fix -w server`
   - Prompt equivalent: *"Follow the instructions in `.claude/commands/verify-and-fix.md`"*
 - **Before vs. after:**
-  - **Before:** ~5–10 minutes per iteration manually running lint/build/test across both workspaces, tracing TypeScript/Supertest errors, and re-running commands.
-  - **After:** ~1–2 minutes automated loop (capped at 3 iterations) with consistent strict-TS fixes and a structured summary table.
+  | Metric | Manual | With `/verify-and-fix` |
+  |---|---|---|
+  | Full check cycle (`lint` + `build` + `test`) | ~10 min to run, trace errors, and re-verify across both workspaces | ~25s per verification run; ~2 min total across 2–3 fix iterations during US-02 |
+  | Quality | Easy to accidentally weaken a test or miss a client build error | Never touched `server/src/test/`, `client/src/test/`, or `e2e/` |
 - **Safety:**
   - **Not allowed to:** Edit test files (`server/src/test/`, `client/src/test/`, `e2e/`), edit `.env`, install packages, or run arbitrary shell commands.
   - **How enforced:** `allowed-tools` restricts `Bash` to `npm run lint *`, `npm run build *`, and `npm test *`, and the prompt explicitly forbids modifying test directories (requiring the agent to stop and explain if a test appears wrong).
+  - **Known gap:** The restriction against editing test directories is a prompt instruction rather than a hard tool-level block (`Edit` can technically target any existing file). Mitigated by verifying `git diff -- server/src/test client/src/test e2e` stays empty.
 
 ---
 
@@ -37,15 +40,40 @@ This document describes the reusable agent automations and MCP integrations conf
 - **How to run it:**
   - In Claude Code: *"Use the `code-reviewer` subagent on my branch."* (or `@code-reviewer`)
 - **Before vs. after:**
-  - **Before:** ~10–15 minutes of manual diff review, frequently missing subtle convention checks (e.g., hardcoded `localhost:3000`, `{ "error": "..." }` response shape, or missing `403` role checks).
-  - **After:** ~1–2 minutes for a repeatable checklist covering PRD acceptance criteria, Zod validation, strict TypeScript (`no any`), lint/build/tests, and security hygiene.
+  | Metric | Manual | With `code-reviewer` |
+  |---|---|---|
+  | Pre-PR review time (`feat/us-02-login`) | ~15 min manual diff review | ~2 min automated review (~6 min including fixes in commit `8edb1b9`) |
+  | Coverage & catches | Frequently missed subtle auth/session edge cases | Caught 6 concrete issues: timing-safe dummy password hash, expired session pruning on login, stale role rejection, case-insensitive `Bearer` parsing, client `401` vs. transient `500` Retry handling, and Playwright `e2e/globalSetup.ts` |
 - **Safety:**
   - **Not allowed to:** Modify any files or run mutating git commands (`commit`, `push`, `reset`, etc.).
   - **How enforced:** `Edit` and `Write` are omitted from the `tools:` allowlist in `.claude/agents/code-reviewer.md`, and the system prompt restricts `Bash` to read-only inspection and verification commands.
+  - **Known gap:** Although `Edit` and `Write` are omitted from `tools:`, the subagent has `Bash`, which could theoretically modify files via shell commands (e.g., redirection or `sed -i`). Mitigated by keeping default permission prompts so every `Bash` command requires user approval and checking `git status` is clean after review.
 
 ---
 
-## 3. Connected MCP Servers
+## 3. `/scaffold-resource` (Full-Stack REST Resource Scaffolder)
+
+- **Location:** `.claude/commands/scaffold-resource.md`
+- **Goal:** Automates scaffolding a full-stack REST resource (`zod` schema, Express router, `app.ts` mount, Supertest suite, and client `/api/*` helper) following `CLAUDE.md` conventions.
+- **Design:**
+  - **Type:** Custom slash command
+  - **Inputs:** `<singular-resource> [field:type ...]` via `$ARGUMENTS`
+  - **Outputs:** Plan + file list for approval first, followed by scaffolded server/client files and `lint`/`build`/`test` results
+  - **Allowed tools:** `Read, Grep, Glob, Edit, Write, Bash(npm run lint *), Bash(npm run build *), Bash(npm test *)`
+- **How to run it:**
+  - In Claude Code: `/scaffold-resource board name:string teamId:number`
+- **Before vs. after:**
+  | Metric | Manual | With `/scaffold-resource` |
+  |---|---|---|
+  | New REST resource boilerplate + tests | ~25 min writing schema, router, tests, and client API manually | ~3–5 min (estimated; generates all 5 files matching `tasks` conventions before running checks) |
+  | Consistency | Occasional `.js` import or `{ "error": "..." }` format mismatches | Mirrors `task.schema.ts`, `tasks.ts`, and `client/src/api/tasks.ts` templates |
+- **Safety:**
+  - **Not allowed to:** Touch `.env`, install npm packages, commit/push to `main`, or run Prisma migrations without confirmation.
+  - **How enforced:** `Bash` is scoped to `npm run lint *`, `npm run build *`, and `npm test *`; `Write`/`Edit` are allowed because creating new resource files is required, while `.env`, package installation, and `main` commits are forbidden in the prompt (and `Write`/`Edit` target restriction is a prompt rule, mitigated by reviewing the proposed file list before approval).
+
+---
+
+## 4. Connected MCP Servers
 
 ### Playwright MCP (`.mcp.json`)
 - **Goal:** Lets the agent launch a real browser against `http://localhost:5173` to test UI flows, verify DOM/state updates, and capture screenshots.

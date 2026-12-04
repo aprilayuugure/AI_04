@@ -3,6 +3,11 @@ import { expect, test } from '@playwright/test';
 test('US-01: create and delete a task', async ({ page }) => {
   await page.goto('/');
 
+  await page.getByLabel('Email').fill('leader@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByLabel('Role').selectOption('leader');
+  await page.getByRole('button', { name: 'Log In' }).click();
+
   await expect(page.getByRole('heading', { name: 'Team Task Board' })).toBeVisible();
 
   const title = `E2E task ${Date.now()}`;

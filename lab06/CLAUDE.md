@@ -43,3 +43,5 @@ docs/                    PRD and other specs
 - Do not add npm dependencies without asking first and explaining why.
 - Only implement what is asked. List suggestions separately.
 - Implement one small step at a time and run `npm run lint && npm run build` after every step.
+- Before fixing any bug, write a failing test and verify the hypothesis against real data (never edit on a first guess).
+- Test AI-generated UI for local timezone boundaries (`UTC+7`), malformed inputs, and cross-component state flows (e.g. `Escape`/backdrop during in-flight requests).

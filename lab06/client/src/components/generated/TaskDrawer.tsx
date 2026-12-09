@@ -72,11 +72,11 @@ export function TaskDrawer({
   useEffect(() => {
     if (!mode) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !submitting) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [mode, onClose]);
+  }, [mode, submitting, onClose]);
 
   if (!mode) return null;
 
@@ -104,6 +104,10 @@ export function TaskDrawer({
       setFormError('Due date is required');
       return;
     }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) {
+      setFormError('Due date must be in YYYY-MM-DD format');
+      return;
+    }
 
     await onSave(
       {
@@ -124,7 +128,9 @@ export function TaskDrawer({
     <div className="fixed inset-0 z-40">
       <div
         className="absolute inset-0 bg-ink/30 backdrop-blur-sm"
-        onClick={onClose}
+        onClick={() => {
+          if (!submitting) onClose();
+        }}
         aria-hidden="true"
       />
       <aside

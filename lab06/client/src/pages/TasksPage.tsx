@@ -53,6 +53,12 @@ export function TasksPage() {
     [tasks],
   );
 
+  useEffect(() => {
+    if (assigneeFilter !== 'all' && !assignees.includes(assigneeFilter)) {
+      setAssigneeFilter('all');
+    }
+  }, [assigneeFilter, assignees]);
+
   const hasFilters = assigneeFilter !== 'all' || priorityFilter !== 'all';
 
   const filteredTasks = useMemo(

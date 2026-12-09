@@ -96,4 +96,24 @@ describe('Tasks API', () => {
     expect(res.body).toEqual({ error: 'Invalid JSON payload' });
     expect(res.text).not.toContain('SyntaxError');
   });
+
+  it('restricts CORS to configured client origin', async () => {
+    const allowedRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'http://localhost:5173');
+    expect(allowedRes.headers['access-control-allow-origin']).toBe('http://localhost:5173');
+
+    const blockedRes = await request(app)
+      .get('/api/health')
+      .set('Origin', 'https://evil.example');
+    expect(blockedRes.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  it('rejects JSON payloads larger than 16kb with 413', async () => {
+    const oversized = { ...VALID_TASK, description: 'a'.repeat(20_000) };
+    const res = await request(app).post('/api/tasks').send(oversized);
+
+    expect(res.status).toBe(413);
+    expect(res.body).toEqual({ error: 'Payload too large' });
+  });
 });

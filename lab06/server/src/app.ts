@@ -4,8 +4,10 @@ import tasksRouter from './routes/tasks.js';
 
 const app = express();
 
-app.use(cors());
-app.use(express.json());
+const allowedOrigin = process.env.CLIENT_ORIGIN ?? 'http://localhost:5173';
+
+app.use(cors({ origin: [allowedOrigin] }));
+app.use(express.json({ limit: '16kb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });

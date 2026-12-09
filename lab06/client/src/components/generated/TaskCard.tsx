@@ -19,8 +19,18 @@ const PRIORITY_STYLES: Record<TaskPriority, string> = {
   high: 'bg-accent-soft text-accent border-border',
 };
 
+function getLocalTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export function isTaskOverdue(task: Task): boolean {
-  return task.status !== 'done' && task.dueDate < new Date().toISOString().slice(0, 10);
+  if (task.status === 'done') return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(task.dueDate)) return false;
+  return task.dueDate < getLocalTodayIso();
 }
 
 export function getInitials(name: string): string {

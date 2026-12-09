@@ -116,4 +116,22 @@ describe('Tasks API', () => {
     expect(res.status).toBe(413);
     expect(res.body).toEqual({ error: 'Payload too large' });
   });
+
+  it('rejects oversized title, unknown fields, and empty PUT body', async () => {
+    const longTitleRes = await request(app)
+      .post('/api/tasks')
+      .send({ ...VALID_TASK, title: 'x'.repeat(121) });
+    expect(longTitleRes.status).toBe(400);
+
+    const extraFieldRes = await request(app)
+      .post('/api/tasks')
+      .send({ ...VALID_TASK, ownerId: 99 });
+    expect(extraFieldRes.status).toBe(400);
+
+    const created = await request(app).post('/api/tasks').send(VALID_TASK);
+    const emptyPutRes = await request(app)
+      .put(`/api/tasks/${created.body.id as number}`)
+      .send({});
+    expect(emptyPutRes.status).toBe(400);
+  });
 });
